@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRIMA MATERIA</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;
+  user-select:none;-webkit-user-select:none;font-family:'Courier New',monospace;touch-action:none}
+canvas{position:absolute;inset:0;display:block}
+
+#recipe{position:fixed;top:16px;left:18px;z-index:10;pointer-events:none;
+  color:rgba(255,255,255,.22);font-size:8px;letter-spacing:.14em;line-height:1}
+#recipe .title{font-size:7px;letter-spacing:.22em;color:rgba(255,255,255,.16);margin-bottom:8px}
+.r-row{display:flex;align-items:center;gap:7px;padding:3px 0;transition:color .4s}
+.r-dot{font-size:11px;transition:color .4s;color:rgba(255,255,255,.22)}
+.r-name{font-size:9px;letter-spacing:.08em}
+.r-desc{font-size:7px;letter-spacing:.1em;color:rgba(255,255,255,.16);transition:color .4s}
+.r-row.found .r-dot{color:#66ffaa}
+.r-row.found .r-name{color:rgba(255,255,255,.65)}
+.r-row.found .r-desc{color:rgba(100,255,160,.4)}
+#r-hint{margin-top:10px;font-size:7px;letter-spacing:.15em;min-height:10px;transition:color .3s;
+  color:rgba(255,255,255,.18)}
+#r-hint.ready{color:rgba(255,220,60,.75);animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+
+#stats{position:fixed;top:16px;right:18px;text-align:right;z-index:10;
+  font-size:8px;letter-spacing:.14em;color:rgba(255,255,255,.22);
+  pointer-events:none;line-height:1.9}
+#stats span{color:rgba(255,255,255,.5)}
+#zoom-lbl{margin-bottom:4px;font-size:9px;color:rgba(255,255,255,.14)}
+
+#evt{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:11px;letter-spacing:.55em;color:rgba(255,255,255,.55);
+  pointer-events:none;z-index:30;opacity:0;transition:opacity .1s;text-transform:uppercase}
+#evt.show{opacity:1}
+
+#hud{position:fixed;bottom:0;left:0;right:0;height:62px;display:flex;
+  align-items:center;justify-content:center;gap:3px;
+  background:#000;border-top:1px solid rgba(255,255,255,.04);z-index:10;pointer-events:none}
+#hud>*{pointer-events:auto}
+
+.abt{width:44px;height:44px;border-radius:2px;
+  border:1px solid rgba(255,255,255,.06);background:transparent;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;gap:2px;transition:all .12s}
+.abt .sym{font-size:12px;letter-spacing:.02em;color:rgba(255,255,255,.18)}
+.abt .prt{font-size:6px;letter-spacing:.1em;color:rgba(255,255,255,.07)}
+.abt.on{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.04)}
+.abt.on .sym{color:rgba(255,255,255,.72)}
+.abt.on .prt{color:rgba(255,255,255,.22)}
+.abt.clr{font-size:7px;letter-spacing:.12em;color:rgba(255,255,255,.14)}
+.abt.clr:hover{color:rgba(255,255,255,.45);border-color:rgba(255,255,255,.16)}
+.abt.rst{font-size:16px;color:rgba(255,255,255,.14)}
+.abt.rst:hover{color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.14)}
+
+#sel-bar{position:fixed;bottom:66px;left:50%;transform:translateX(-50%);
+  display:none;align-items:center;gap:6px;z-index:20;
+  background:#000;border:1px solid rgba(255,255,255,.10);
+  border-radius:1px;padding:5px 10px}
+#sel-bar.show{display:flex}
+#sel-count{font-size:7px;letter-spacing:.14em;color:rgba(255,255,255,.22)}
+.sel-btn{background:transparent;border:1px solid rgba(255,255,255,.10);
+  color:rgba(255,255,255,.32);font-family:'Courier New',monospace;
+  font-size:7px;letter-spacing:.1em;padding:4px 10px;
+  border-radius:1px;cursor:pointer;transition:all .1s}
+.sel-btn:hover{color:rgba(255,255,255,.65);border-color:rgba(255,255,255,.22)}
+.sel-btn.danger{border-color:rgba(255,255,255,.06);color:rgba(255,255,255,.18)}
+.sel-btn.danger:hover{color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.18)}
+
+#speed-bar{position:fixed;bottom:66px;right:18px;z-index:20;display:flex;
+  align-items:center;gap:8px;font-family:'Courier New';font-size:7px;
+  letter-spacing:.15em;color:rgba(255,255,255,.3);pointer-events:auto}
+#speed-slider{width:72px;height:2px;-webkit-appearance:none;appearance:none;
+  background:rgba(255,255,255,.12);outline:none;cursor:pointer;border-radius:1px}
+#speed-slider::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:14px;
+  background:rgba(255,255,255,.45);border-radius:1px;cursor:pointer}
+#speed-lbl{width:18px;text-align:left;color:rgba(255,255,255,.5)}
+
+#legend{position:fixed;bottom:66px;left:18px;z-index:20;
+  font-family:'Courier New';font-size:6px;letter-spacing:.14em;
+  color:rgba(255,255,255,.22);line-height:1.8;pointer-events:none}
+.leg-row{display:flex;align-items:center;gap:6px}
+.leg-dot{width:8px;height:8px;border-radius:1px;flex-shrink:0}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="recipe">
+  <div class="title">ZELL-BAUTEILE</div>
+  <div class="r-row" id="r-LIPID"><span class="r-dot">○</span><span class="r-name">C₃+</span><span class="r-desc">Membran</span></div>
+  <div class="r-row" id="r-WATER"><span class="r-dot">○</span><span class="r-name">H₂O</span><span class="r-desc">Wasser</span></div>
+  <div class="r-row" id="r-AMINO"><span class="r-dot">○</span><span class="r-name">NH₃</span><span class="r-desc">Protein</span></div>
+  <div class="r-row" id="r-FUEL"> <span class="r-dot">○</span><span class="r-name">CH₄</span><span class="r-desc">Energie</span></div>
+  <div id="r-hint"></div>
+</div>
+
+<div id="stats">
+  <div id="zoom-lbl">×1.00</div>
+  ATOME <span id="s-a">0</span><br>
+  MOL <span id="s-m">0</span><br>
+  ZELLEN <span id="s-c">0</span><br>
+  ORG <span id="s-o">0</span>
+</div>
+
+<div id="evt"></div>
+
+<div id="sel-bar">
+  <span id="sel-count">0</span>
+  <button class="sel-btn" id="btn-dup">KOPIEREN [D]</button>
+  <button class="sel-btn" id="btn-paste" style="display:none">EINFÜGEN [V]</button>
+  <button class="sel-btn danger" id="btn-del">LÖSCHEN</button>
+</div>
+
+<div id="speed-bar">
+  <span>TEMPO</span>
+  <input type="range" id="speed-slider" min="1" max="8" value="1" step="1">
+  <span id="speed-lbl">×1</span>
+</div>
+
+<div id="legend">
+  <div class="leg-row"><div class="leg-dot" style="background:rgba(235,105,45,.75);border-radius:50%"></div>FABRIK</div>
+  <div class="leg-row"><div class="leg-dot" style="background:rgba(55,155,235,.75);border-radius:50%"></div>TRANSPORT</div>
+  <div class="leg-row"><div class="leg-dot" style="background:rgba(195,225,65,.75);border-radius:50%"></div>RAND</div>
+  <div class="leg-row"><div class="leg-dot" style="background:rgba(55,210,80,.75);border-radius:50%"></div>INNEN</div>
+  <div style="margin-top:8px;display:flex;gap:4px">
+    <button id="btn-grid" style="background:transparent;border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.35);font-family:'Courier New';font-size:6px;letter-spacing:.1em;padding:3px 7px;cursor:pointer;border-radius:1px">GITTER AN</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="abt on" data-t="H"><span class="sym">H</span><span class="prt">p⁺1</span></div>
+  <div class="abt"    data-t="C"><span class="sym">C</span><span class="prt">p⁺6</span></div>
+  <div class="abt"    data-t="O"><span class="sym">O</span><span class="prt">p⁺8</span></div>
+  <div class="abt"    data-t="N"><span class="sym">N</span><span class="prt">p⁺7</span></div>
+  <div class="abt clr" id="btn-clear">LEEREN</div>
+  <div class="abt rst" id="btn-reset" title="Reset [R]">↺</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ═══════════════════════════════════════════
+// ATOM-TYPEN
+// ═══════════════════════════════════════════
+const TYPES = {
+  H:{ col:'#909090', glow:'#c0c0c0', protons:1, valence:1, r:7,  shells:[1]   },
+  C:{ col:'#3c3c3c', glow:'#707070', protons:6, valence:4, r:12, shells:[2,2] },
+  O:{ col:'#585858', glow:'#888888', protons:8, valence:2, r:10, shells:[2,4] },
+  N:{ col:'#686868', glow:'#a0a0a0', protons:7, valence:3, r:11, shells:[2,3] },
+};
+const COMPAT = { H:['H','C','O','N'], C:['H','C','O','N'], O:['H','C'], N:['H','C'] };
+
+// ═══════════════════════════════════════════
+// MOLEKÜL-TYPEN
+// ═══════════════════════════════════════════
+const MOLS = {
+  WATER:{ label:'H₂O', col:'#707070', atp:0  },
+  FUEL: { label:'CH₄', col:'#d8d8d8', atp:4  },
+  AMINO:{ label:'NH₃', col:'#909090', atp:1  },
+  LIPID:{ label:'C₃+', col:'#505050', atp:0  },
+};
+const RECIPE = ['LIPID','WATER','AMINO','FUEL'];
+
+// ═══════════════════════════════════════════
+// PHYSIK-KONSTANTEN
+// ═══════════════════════════════════════════
+const BOND_DIST  = 24;
+const BOND_REST  = 18;
+const BOND_BREAK = 58;
+const ATTRACT_R  = 95;
+const REPEL_R    = 15;
+const AW = 500, AH = 340, MARGIN = 44;
+
+const ASSEMBLY_RANGE = 115;
+const ASSEMBLY_DELAY = 100;
+const CELL_R0        = 42;
+const CELL_ENERGY_MAX= 48;
+const CELL_DRAIN     = 0.016;
+const CELL_FEED_R    = 110;
+const CELL_DIV_THRESH= 44;
+const CELL_FEED_TICK = 35;
+const ORGANISM_RANGE = 145;
+const ORGANISM_MIN   = 3;
+const SPORE_THRESH   = 42;
+const CELL_ADH_D   = CELL_R0*3.6;  // max adhesion-Abstand
+const CELL_NBR_MAX = 5;             // max Nachbarn für Teilung erlaubt
+const FACTORY_P    = 0.10;          // Fabrik-Zellen Anteil
+const TRANSPORT_P  = 0.15;          // Transporter-Zellen Anteil
+const FACTORY_CD   = 380;           // Fabrik-Cooldown (ticks)
+
+// ═══════════════════════════════════════════
+// CANVAS / KAMERA
+// ═══════════════════════════════════════════
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W = canvas.width  = innerWidth;
+let H = canvas.height = innerHeight;
+addEventListener('resize',()=>{ W=canvas.width=innerWidth; H=canvas.height=innerHeight; });
+
+let cam = { x:0, y:0, z:1 };
+const Z_MIN=0.06, Z_MAX=20;
+const w2s = (wx,wy) => [(wx-cam.x)*cam.z+W/2, (wy-cam.y)*cam.z+H/2];
+const s2w = (sx,sy) => [(sx-W/2)/cam.z+cam.x,  (sy-H/2)/cam.z+cam.y];
+
+// ═══════════════════════════════════════════
+// ZUSTAND
+// ═══════════════════════════════════════════
+let atoms=[], atomMap=new Map(), nxtId=0;
+let molecules=[];
+let organisms=[], prevOrgCount=0, sporeTimer=0;
+let cells=[], cellMap=new Map(), nxtCellId=0;
+let assemblySites=[];
+let deadGhosts=[];
+let selType='H', frame=0;
+let selection=new Set(), selectBox=null, shiftHeld=false;
+let dragAtom=null, dragMol=null, dragSel=null, panActive=false, panStart={x:0,y:0}, panCam={x:0,y:0};
+let downPos=null, didMove=false;
+
+// ═══════════════════════════════════════════
+// HINTERGRUND-KACHELGITTER
+// ═══════════════════════════════════════════
+const TILE = 22;
+let grid=null, tintR=null, tintG=null, tintB=null, tintP=null, gCols=0, gRows=0;
+let timeScale=1;
+let gridMode=1; // 0=aus, 1=nur dunkle Kacheln, 2=alle
+
+function ensureGrid(){
+  const nc=Math.ceil(W/TILE)+2, nr=Math.ceil(H/TILE)+2;
+  if(nc!==gCols||nr!==gRows){ gCols=nc; gRows=nr; grid=new Float32Array(nc*nr); tintR=new Float32Array(nc*nr); tintG=new Float32Array(nc*nr); tintB=new Float32Array(nc*nr); tintP=new Float32Array(nc*nr); }
+}
+
+function tickGrid(){
+  ensureGrid();
+  for(let i=0;i<grid.length;i++) grid[i]*=.952;
+  for(let k=0;k<4;k++){
+    const i=Math.floor(Math.random()*grid.length);
+    if(grid[i]<.12) grid[i]+=Math.random()*.42;
+  }
+  for(const a of atoms){
+    const [sx,sy]=w2s(a.x,a.y);
+    const ci=Math.floor(sx/TILE), rj=Math.floor(sy/TILE);
+    for(let di=-1;di<=1;di++) for(let dj=-1;dj<=1;dj++){
+      const ii=ci+di, jj=rj+dj;
+      if(ii>=0&&ii<gCols&&jj>=0&&jj<gRows)
+        grid[jj*gCols+ii]=Math.min(1,grid[jj*gCols+ii]+(di===0&&dj===0?.14:.04));
+    }
+  }
+  for(let i=0;i<tintR.length;i++){ tintR[i]*=.72; tintG[i]*=.72; tintB[i]*=.72; tintP[i]*=.72; }
+  for(const cell of cells){
+    if(cell.formTimer>0) continue;
+    const [sx,sy]=w2s(cell.cx,cell.cy);
+    const ci=Math.floor(sx/TILE), rj=Math.floor(sy/TILE);
+    for(let di=-2;di<=2;di++) for(let dj=-2;dj<=2;dj++){
+      const ii=ci+di, jj=rj+dj;
+      if(ii<0||ii>=gCols||jj<0||jj>=gRows) continue;
+      const idx=jj*gCols+ii;
+      const near=(di===0&&dj===0);
+      const s=near?.08:(Math.abs(di)<=1&&Math.abs(dj)<=1?.03:.01);
+      grid[idx]=Math.min(1,grid[idx]+(near?.03:.007));
+      if(cell.type==='factory')          tintR[idx]=Math.min(1,tintR[idx]+s);
+      else if(cell.type==='transporter') tintB[idx]=Math.min(1,tintB[idx]+s);
+      else if(cell.isPeripheral)         tintP[idx]=Math.min(1,tintP[idx]+s);
+      else                               tintG[idx]=Math.min(1,tintG[idx]+s);
+    }
+  }
+}
+
+function rRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.arcTo(x+w,y,x+w,y+r,r); ctx.lineTo(x+w,y+h-r);
+  ctx.arcTo(x+w,y+h,x+w-r,y+h,r); ctx.lineTo(x+r,y+h);
+  ctx.arcTo(x,y+h,x,y+h-r,r); ctx.lineTo(x,y+r);
+  ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+
+function drawGrid(){
+  if(gridMode===0) return;
+  ensureGrid();
+  for(let j=0;j<gRows;j++){
+    for(let i=0;i<gCols;i++){
+      const v=grid[j*gCols+i];
+      if(gridMode===1 && v>0.28) continue; // nur dunkle Kacheln
+      const x=i*TILE-TILE, y=j*TILE-TILE;
+      const b=Math.round(6+v*v*210);
+      const idx=j*gCols+i;
+      const tr=tintR?tintR[idx]:0, tg=tintG?tintG[idx]:0, tb=tintB?tintB[idx]:0, tp=tintP?tintP[idx]:0;
+      let r=b+Math.round(tr*48+tp*32), g=b+Math.round(tg*28+tp*22), bl=b+Math.round(tb*52);
+      r=Math.min(255,Math.max(0,r-Math.round(tg*8+tb*10)));
+      g=Math.min(255,Math.max(0,g-Math.round(tr*12+tb*8)));
+      bl=Math.min(255,Math.max(0,bl-Math.round(tr*12+tg*6)));
+      ctx.fillStyle=`rgb(${r},${g},${bl})`;
+      rRect(x+1,y+1,TILE-2,TILE-2,2);
+      ctx.fill();
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// ATOM MANAGEMENT
+// ═══════════════════════════════════════════
+function mkAtom(x,y,type){
+  return { id:nxtId++, type, x, y,
+    vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+    bonds:new Set(), ep:Math.random()*Math.PI*2, wp:Math.random()*Math.PI*2,
+    age:0, flash:0, molType:null, cellId:null };
+}
+function addAtom(a)  { atoms.push(a); atomMap.set(a.id,a); }
+function delAtom(id) {
+  const a=atomMap.get(id); if(!a) return;
+  for(const bid of a.bonds){ const b=atomMap.get(bid); if(b) b.bonds.delete(id); }
+  atoms=atoms.filter(x=>x.id!==id); atomMap.delete(id);
+}
+function canBond(a,b){
+  if(a.bonds.has(b.id)) return false;
+  if(a.bonds.size>=TYPES[a.type].valence) return false;
+  if(b.bonds.size>=TYPES[b.type].valence) return false;
+  return COMPAT[a.type].includes(b.type);
+}
+function bondAtoms(a,b){ a.bonds.add(b.id); b.bonds.add(a.id); a.flash=16; b.flash=16; }
+
+// ═══════════════════════════════════════════
+// PHYSIK
+// ═══════════════════════════════════════════
+function physics(dt){
+  const n=atoms.length;
+  for(let i=0;i<n;i++){
+    const a=atoms[i];
+    const inCell = a.cellId!==null;
+
+    if(inCell){
+      const cell=cellMap.get(a.cellId);
+      if(cell){
+        const dx=cell.cx-a.x, dy=cell.cy-a.y, d=Math.hypot(dx,dy)||1;
+        if(d > cell.r*.55){ a.vx+=dx/d*.12; a.vy+=dy/d*.12; }
+        // settled cells (many neighbours) damp harder so colony stabilises
+        const settle=cell.nbrCount>=3?.74:.82;
+        a.vx*=settle; a.vy*=settle;
+      } else {
+        a.vx*=.82; a.vy*=.82;
+      }
+    } else {
+      a.vx+=(Math.random()-.5)*.05;
+      a.vy+=(Math.random()-.5)*.05;
+    }
+
+    for(let j=i+1;j<n;j++){
+      const b=atoms[j];
+      const dx=b.x-a.x, dy=b.y-a.y, d2=dx*dx+dy*dy;
+      if(d2>ATTRACT_R*ATTRACT_R*2.5) continue;
+      const d=Math.sqrt(d2)||.001, nx=dx/d, ny=dy/d;
+
+      // Membrangrenze: Atome verschiedener Zellen / drinnen-draußen reagieren nicht
+      const abFree=a.cellId===null&&b.cellId===null;
+      const sameCell=a.cellId!==null&&a.cellId===b.cellId;
+      if(!abFree&&!sameCell){
+        // bestehende Membran-übergreifende Bindungen sofort trennen
+        if(a.bonds.has(b.id)){ a.bonds.delete(b.id); b.bonds.delete(a.id); }
+        // nur sanfte Abstoßung, keine neue Bindung, keine Anziehung
+        if(d<REPEL_R){ const f=(REPEL_R-d)/REPEL_R*.22; a.vx-=nx*f; a.vy-=ny*f; b.vx+=nx*f; b.vy+=ny*f; }
+        continue;
+      }
+
+      if(a.bonds.has(b.id)){
+        if(d>BOND_BREAK && a!==dragAtom && b!==dragAtom){
+          a.bonds.delete(b.id); b.bonds.delete(a.id);
+        } else {
+          const f=(d-BOND_REST)*.15;
+          a.vx+=nx*f; a.vy+=ny*f; b.vx-=nx*f; b.vy-=ny*f;
+        }
+      } else {
+        if(d<BOND_DIST && canBond(a,b)) bondAtoms(a,b);
+        else if(d<REPEL_R){ const f=(REPEL_R-d)/REPEL_R*.42; a.vx-=nx*f; a.vy-=ny*f; b.vx+=nx*f; b.vy+=ny*f; }
+        else if(d<ATTRACT_R && canBond(a,b)){
+          const t=(d-REPEL_R)/(ATTRACT_R-REPEL_R), f=(1-t)*.04;
+          a.vx+=nx*f; a.vy+=ny*f; b.vx-=nx*f; b.vy-=ny*f;
+        }
+      }
+    }
+
+    a.vx*=.90; a.vy*=.90;
+    a.x+=a.vx*dt; a.y+=a.vy*dt;
+
+    // Atome dürfen NIE die Zelle verlassen – harte Grenze
+    if(inCell){
+      const cell2=cellMap.get(a.cellId);
+      if(cell2){
+        const ddx=a.x-cell2.cx, ddy=a.y-cell2.cy, dd=Math.hypot(ddx,ddy)||0.001;
+        const maxR=cell2.r*0.88;
+        if(dd>maxR){
+          a.x=cell2.cx+ddx/dd*maxR; a.y=cell2.cy+ddy/dd*maxR;
+          const vn=a.vx*(ddx/dd)+a.vy*(ddy/dd);
+          if(vn>0){ a.vx-=ddx/dd*vn*1.6; a.vy-=ddy/dd*vn*1.6; }
+        }
+      }
+    }
+    a.ep=(a.ep+.022*dt)%(Math.PI*2);
+    a.wp=(a.wp+.006*dt)%(Math.PI*2);
+    a.age+=dt;
+    if(a.flash>0) a.flash--;
+
+  }
+}
+
+// ═══════════════════════════════════════════
+// VERBUNDENE KOMPONENTEN
+// ═══════════════════════════════════════════
+function getComponents(){
+  const visited=new Set(), out=[];
+  for(const a of atoms){
+    if(visited.has(a.id)) continue;
+    const cl=[], q=[a.id]; let edges=0;
+    visited.add(a.id);
+    while(q.length){ const id=q.shift(), cur=atomMap.get(id); if(!cur) continue; cl.push(cur); edges+=cur.bonds.size; for(const bid of cur.bonds) if(!visited.has(bid)){ visited.add(bid); q.push(bid); } }
+    out.push({atoms:cl, edges:edges/2});
+  }
+  return out;
+}
+
+// ═══════════════════════════════════════════
+// MOLEKÜL-ERKENNUNG
+// ═══════════════════════════════════════════
+const prevMolCount = {WATER:0,FUEL:0,AMINO:0,LIPID:0};
+
+function connectedCCount(comp){
+  const cIds=new Set(comp.atoms.filter(a=>a.type==='C').map(a=>a.id));
+  if(cIds.size<3) return 0;
+  const first=[...cIds][0], vis=new Set([first]), q=[first];
+  while(q.length){ const id=q.shift(); const cur=atomMap.get(id); if(!cur) continue; for(const bid of cur.bonds) if(cIds.has(bid)&&!vis.has(bid)){vis.add(bid);q.push(bid);} }
+  return vis.size;
+}
+
+function scanMolecules(){
+  for(const a of atoms) a.molType=null;
+  molecules=[];
+  for(const comp of getComponents()){
+    const n=comp.atoms.length;
+    if(n<2||n>28) continue;
+    const hasCycle=comp.edges>=n;
+    const cnt={}; for(const a of comp.atoms) cnt[a.type]=(cnt[a.type]||0)+1;
+    const H=cnt.H||0,C=cnt.C||0,O=cnt.O||0,N=cnt.N||0;
+    let type=null;
+    if(C>=3&&N===0&&connectedCCount(comp)>=3) type='LIPID';
+    if(!type&&!hasCycle){
+      if(n===3&&O===1&&H===2)      type='WATER';
+      else if(n===4&&N===1&&H===3) type='AMINO';
+      else if(C===1&&H>=3&&O===0&&N===0) type='FUEL';
+    }
+    if(type){
+      for(const a of comp.atoms) a.molType=type;
+      const cx=comp.atoms.reduce((s,a)=>s+a.x,0)/n;
+      const cy=comp.atoms.reduce((s,a)=>s+a.y,0)/n;
+      molecules.push({type,cx,cy,atoms:comp.atoms,atp:MOLS[type].atp});
+    }
+  }
+  for(const t of RECIPE){
+    const now=molecules.filter(m=>m.type===t).length;
+    if(now>prevMolCount[t]){
+      const m=molecules.find(mm=>mm.type===t);
+      if(m) spawnPopText(`+${MOLS[t].label}`,m.cx,m.cy);
+    }
+    prevMolCount[t]=now;
+  }
+}
+
+// ═══════════════════════════════════════════
+// ZELL-ASSEMBLIERUNG
+// ═══════════════════════════════════════════
+function checkAssembly(){
+  const free=molecules.filter(m=>m.atoms.every(a=>a.cellId===null));
+  const typeSet=new Set(free.map(m=>m.type));
+  if(!RECIPE.every(t=>typeSet.has(t))) return;
+  const used=new Set(assemblySites.flatMap(s=>s.mols));
+  for(const mol of free){
+    if(used.has(mol)) continue;
+    const nearby=free.filter(m=>!used.has(m)&&Math.hypot(m.cx-mol.cx,m.cy-mol.cy)<ASSEMBLY_RANGE);
+    const nearbyTypes=new Set(nearby.map(m=>m.type));
+    if(!RECIPE.every(t=>nearbyTypes.has(t))) continue;
+    const cx=nearby.reduce((s,m)=>s+m.cx,0)/nearby.length;
+    const cy=nearby.reduce((s,m)=>s+m.cy,0)/nearby.length;
+    if(cells.some(c=>Math.hypot(c.cx-cx,c.cy-cy)<90)) continue;
+    if(assemblySites.some(s=>Math.hypot(s.cx-cx,s.cy-cy)<ASSEMBLY_RANGE)) continue;
+    assemblySites.push({cx,cy,timer:ASSEMBLY_DELAY,mols:nearby});
+    nearby.forEach(m=>used.add(m));
+  }
+}
+
+function updateAssembly(){
+  const free=molecules.filter(m=>m.atoms.every(a=>a.cellId===null));
+  assemblySites=assemblySites.filter(site=>{
+    site.timer--;
+    const ts2=new Set(site.mols.map(m=>m.type).filter(t=>free.some(fm=>fm.type===t&&Math.hypot(fm.cx-site.cx,fm.cy-site.cy)<ASSEMBLY_RANGE*1.3)));
+    if(!RECIPE.every(t=>ts2.has(t))) return false;
+    if(site.timer<=0){ completeAssembly(site); return false; }
+    return true;
+  });
+}
+
+function completeAssembly(site){
+  const atomIds=new Set();
+  for(const mol of site.mols){ for(const a of mol.atoms) atomIds.add(a.id); }
+  const r=Math.random();
+  const type=r<FACTORY_P?'factory':r<FACTORY_P+TRANSPORT_P?'transporter':'normal';
+  const cell={
+    id:nxtCellId++, cx:site.cx, cy:site.cy, r:CELL_R0,
+    energy:36, state:'forming',
+    phase:Math.random()*Math.PI*2, age:0,
+    atomIds, absorbTimer:0, divFlash:0, formTimer:55,
+    type, produceTimer:0, hasCargo:false,
+  };
+  for(const id of atomIds){ const a=atomMap.get(id); if(a){ a.cellId=cell.id; a.vx*=.2; a.vy*=.2; } }
+  cells.push(cell); cellMap.set(cell.id,cell);
+  showEvent(type==='factory'?'FABRIK-ZELLE':type==='transporter'?'TRANSPORTER':'ZELLE GEBOREN');
+}
+
+// ═══════════════════════════════════════════
+// ZELL-METABOLISMUS
+// ═══════════════════════════════════════════
+function updateCells(dt, baseDt){
+  if(baseDt===undefined) baseDt=dt;
+  for(const cell of cells){
+    cell.age+=dt;
+    cell.divFlash=Math.max(0,cell.divFlash-dt);
+    if(cell.formTimer>0){ cell.formTimer-=dt; continue; }
+
+    let cx=0,cy=0,n=0;
+    for(const id of [...cell.atomIds]){ const a=atomMap.get(id); if(!a){cell.atomIds.delete(id);continue;} cx+=a.x;cy+=a.y;n++; }
+    if(n===0){ cell.state='dead'; deadGhosts.push({cx:cell.cx,cy:cell.cy,timer:120}); continue; }
+    cell.cx=cx/n; cell.cy=cy/n;
+
+    cell.energy-=CELL_DRAIN*baseDt;
+
+    cell.absorbTimer+=dt;
+    if(cell.absorbTimer>CELL_FEED_TICK){
+      cell.absorbTimer=0;
+      const free=molecules.filter(m=>m.atp>0&&m.atoms.every(a=>a.cellId===null));
+      let best=null, bestD=CELL_FEED_R;
+      for(const m of free){ const d=Math.hypot(m.cx-cell.cx,m.cy-cell.cy); if(d<bestD){best=m;bestD=d;} }
+      if(best){
+        cell.energy=Math.min(CELL_ENERGY_MAX,cell.energy+best.atp);
+        spawnPopText('+'+best.atp,best.cx,best.cy);
+        // Atome aufnehmen statt löschen – Zelle wächst durch Fressen
+        for(const a of best.atoms){
+          if(!atomMap.has(a.id)) continue;
+          for(const bid of [...a.bonds]){ const nb=atomMap.get(bid); if(nb&&nb.cellId!==cell.id){a.bonds.delete(bid);nb.bonds.delete(a.id);} }
+          a.cellId=cell.id; a.molType=null; cell.atomIds.add(a.id);
+          const ang=Math.random()*Math.PI*2, pr=cell.r*(0.2+Math.random()*0.4);
+          a.x=cell.cx+Math.cos(ang)*pr; a.y=cell.cy+Math.sin(ang)*pr;
+          a.vx=(Math.random()-.5)*.2; a.vy=(Math.random()-.5)*.2;
+        }
+      }
+    }
+
+    if(cell.energy<=0){
+      cell.state='dead';
+      deadGhosts.push({cx:cell.cx,cy:cell.cy,timer:220});
+      showEvent('ZELLE TOT');
+      for(const id of cell.atomIds){ const a=atomMap.get(id); if(a){ a.cellId=null; a.vx=(Math.random()-.5)*.4; a.vy=(Math.random()-.5)*.4; } }
+      continue;
+    }
+
+    // Fabrik-Zelle: produziert CH₄ periodisch
+    if(cell.type==='factory' && cell.state==='alive'){
+      cell.produceTimer=(cell.produceTimer||0)+dt;
+      if(cell.produceTimer>=FACTORY_CD){
+        cell.produceTimer=0;
+        const ang=Math.random()*Math.PI*2, spd=cell.r+22;
+        const sx=cell.cx+Math.cos(ang)*spd, sy=cell.cy+Math.sin(ang)*spd;
+        const C=mkAtom(sx,sy,'C'); addAtom(C);
+        [[14,0],[0,14],[-14,0],[0,-14]].forEach(([ox,oy])=>{ const h=mkAtom(sx+ox,sy+oy,'H'); addAtom(h); bondAtoms(C,h); });
+        spawnPopText('CH₄',sx,sy);
+      }
+    }
+
+    // Fabrik: wandert zu anderen Fabrik-Zellen, bildet Cluster im Innern
+    if(cell.type==='factory' && cell.state==='alive'){
+      const factories=cells.filter(c=>c!==cell&&c.type==='factory'&&c.state!=='dead'&&c.formTimer<=0);
+      let tx=0,ty=0,found=false;
+      if(factories.length>0){
+        // Ziel: Mittelpunkt aller anderen Fabrik-Zellen
+        tx=factories.reduce((s,c)=>s+c.cx,0)/factories.length;
+        ty=factories.reduce((s,c)=>s+c.cy,0)/factories.length;
+        found=true;
+      } else {
+        // Keine anderen Fabriken: zur Kolonie-Mitte
+        const others=cells.filter(c=>c!==cell&&c.state!=='dead'&&c.formTimer<=0);
+        if(others.length>0){ tx=others.reduce((s,c)=>s+c.cx,0)/others.length; ty=others.reduce((s,c)=>s+c.cy,0)/others.length; found=true; }
+      }
+      if(found){
+        const dx=tx-cell.cx, dy=ty-cell.cy, d=Math.hypot(dx,dy)||1;
+        if(d>CELL_R0*2.5){
+          const f=.030;
+          for(const id of cell.atomIds){const a=atomMap.get(id);if(a){a.vx+=dx/d*f;a.vy+=dy/d*f;}}
+        }
+      }
+    }
+
+    // Transporter-Zelle: sucht CH₄ und trägt es nach außen
+    if(cell.type==='transporter' && cell.state==='alive'){
+      if(!cell.hasCargo){
+        const fuels=molecules.filter(m=>m.type==='FUEL'&&m.atoms.every(a=>a.cellId===null));
+        let best=null, bestD=Infinity;
+        for(const m of fuels){ const d=Math.hypot(m.cx-cell.cx,m.cy-cell.cy); if(d<bestD){best=m;bestD=d;} }
+        if(best&&bestD<CELL_FEED_R*2.5){
+          const dx=best.cx-cell.cx, dy=best.cy-cell.cy, d=bestD||1;
+          const f=.048*(1-bestD/(CELL_FEED_R*2.5));
+          for(const id of cell.atomIds){const a=atomMap.get(id);if(a){a.vx+=dx/d*f;a.vy+=dy/d*f;}}
+          if(bestD<40){
+            cell.hasCargo=true;
+            cell.energy=Math.min(CELL_ENERGY_MAX,cell.energy+best.atp);
+            for(const a of best.atoms) delAtom(a.id);
+            spawnPopText('↑CH₄',cell.cx,cell.cy);
+          }
+        }
+      } else {
+        // hat Cargo: stark nach außen drängen
+        const others2=cells.filter(c=>c!==cell&&c.state!=='dead'&&c.formTimer<=0);
+        if(others2.length>0){
+          const ocx=others2.reduce((s,c)=>s+c.cx,0)/others2.length;
+          const ocy=others2.reduce((s,c)=>s+c.cy,0)/others2.length;
+          const dx=cell.cx-ocx, dy=cell.cy-ocy, d=Math.hypot(dx,dy)||1;
+          for(const id of cell.atomIds){const a=atomMap.get(id);if(a){a.vx+=dx/d*.042;a.vy+=dy/d*.042;}}
+          // Fracht abgeben wenn weit genug außen oder keine direkten Nachbarn
+          const directNbrs=others2.filter(c=>Math.hypot(c.cx-cell.cx,c.cy-cell.cy)<CELL_R0*2.8).length;
+          if(d>CELL_R0*5||directNbrs===0){
+            cell.hasCargo=false;
+            const ang2=Math.random()*Math.PI*2;
+            const sx=cell.cx+Math.cos(ang2)*22, sy=cell.cy+Math.sin(ang2)*22;
+            const C=mkAtom(sx,sy,'C'); addAtom(C);
+            [[14,0],[0,14],[-14,0],[0,-14]].forEach(([ox,oy])=>{ const h=mkAtom(sx+ox,sy+oy,'H'); addAtom(h); bondAtoms(C,h); });
+            spawnPopText('↓CH₄',sx,sy);
+          }
+        } else {
+          cell.hasCargo=false;
+        }
+      }
+    }
+
+    // Berührungs-Nachbarn: Zellen die sich wirklich berühren (≤ Kontaktabstand)
+    const touchD=CELL_R0*2.45;
+    const nbrCount=cells.filter(c=>c!==cell&&c.state!=='dead'&&c.formTimer<=0&&Math.hypot(c.cx-cell.cx,c.cy-cell.cy)<touchD).length;
+    // < 5 Nachbarn + > 60% Energie + mind. 6 Atome → Zellteilung
+    const canDiv = nbrCount < 5 && cell.energy >= CELL_ENERGY_MAX*0.60 && cell.atomIds.size >= 6;
+    if(canDiv && cell.state==='alive') cell.state='dividing';
+    else if(cell.state!=='dividing') cell.state='alive';
+
+    if(cell.state==='dividing') divideCell(cell);
+  }
+  cells=cells.filter(c=>c.state!=='dead');
+  for(const c of cells) if(!cellMap.has(c.id)) cellMap.set(c.id,c);
+  for(const [id] of cellMap) if(!cells.find(c=>c.id===id)) cellMap.delete(id);
+}
+
+function divideCell(cell){
+  cell.divFlash=35;
+  const ang=Math.random()*Math.PI, dnx=Math.cos(ang), dny=Math.sin(ang);
+  const childIds=new Set(), parentIds=new Set();
+  for(const id of cell.atomIds){
+    const a=atomMap.get(id); if(!a) continue;
+    const side=(a.x-cell.cx)*dnx+(a.y-cell.cy)*dny;
+    if(side>0) childIds.add(id); else parentIds.add(id);
+    for(const bid of [...a.bonds]){ const b=atomMap.get(bid); if(!b) continue; const bs=(b.x-cell.cx)*dnx+(b.y-cell.cy)*dny; if((side>0)!==(bs>0)){a.bonds.delete(bid);b.bonds.delete(a.id);} }
+  }
+  if(childIds.size===0||parentIds.size===0){ cell.state='alive'; return; }
+  cell.atomIds=parentIds;
+  cell.energy/=2; cell.state='forming'; cell.formTimer=40;
+  let ccx=0,ccy=0;
+  for(const id of childIds){ const a=atomMap.get(id); if(a){ccx+=a.x;ccy+=a.y;} }
+  ccx/=childIds.size; ccy/=childIds.size;
+  const child={ id:nxtCellId++, cx:ccx, cy:ccy, r:CELL_R0, energy:cell.energy,
+    state:'forming', phase:Math.random()*Math.PI*2, age:0,
+    atomIds:childIds, absorbTimer:0, divFlash:0, formTimer:40,
+    type:cell.type, produceTimer:0, hasCargo:false };
+  for(const id of childIds){ const a=atomMap.get(id); if(a){ a.cellId=child.id; a.vx+=dnx*.6; a.vy+=dny*.6; } }
+  cells.push(child); cellMap.set(child.id,child);
+  showEvent('TEILUNG');
+}
+
+function cellCellInteraction(){
+  for(let i=0;i<cells.length;i++){
+    for(let j=i+1;j<cells.length;j++){
+      const ca=cells[i], cb=cells[j];
+      if(ca.state==='dead'||cb.state==='dead') continue;
+      const dx=cb.cx-ca.cx, dy=cb.cy-ca.cy, d=Math.hypot(dx,dy)||1;
+      if(d>=CELL_ADH_D) continue;
+      const rnx=dx/d, rny=dy/d;
+      // repulsion radius matches bubble visual (CELL_R0*1.15 each = 2.30 apart)
+      // transporter cells can squeeze through (smaller personal space)
+      const rA=ca.type==='transporter'?CELL_R0*1.5:CELL_R0*2.36;
+      const rB=cb.type==='transporter'?CELL_R0*1.5:CELL_R0*2.36;
+      const repD=(rA+rB)/2;
+      if(d<repD){
+        const f=(repD-d)/repD*.85;
+        // position correction: directly push atoms apart so overlap can't accumulate
+        const corr=(repD-d)*0.28;
+        for(const id of ca.atomIds){const a=atomMap.get(id);if(a){a.vx-=rnx*f;a.vy-=rny*f;a.x-=rnx*corr;a.y-=rny*corr;}}
+        for(const id of cb.atomIds){const a=atomMap.get(id);if(a){a.vx+=rnx*f;a.vy+=rny*f;a.x+=rnx*corr;a.y+=rny*corr;}}
+      } else if(ca.formTimer<=0&&cb.formTimer<=0){
+        // strong spring pull toward contact distance
+        const t=(d-repD)/(CELL_ADH_D-repD);
+        const f=t*(1-t)*4*.20;
+        for(const id of ca.atomIds){const a=atomMap.get(id);if(a){a.vx+=rnx*f;a.vy+=rny*f;}}
+        for(const id of cb.atomIds){const a=atomMap.get(id);if(a){a.vx-=rnx*f;a.vy-=rny*f;}}
+      }
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// ORGANISMUS-SYSTEM
+// ═══════════════════════════════════════════
+function detectOrganisms(){
+  const alive=cells.filter(c=>c.state!=='dead'&&c.formTimer<=0);
+  for(const c of alive) c.orgId=null;
+  organisms=[];
+  const visited=new Set();
+  let orgId=0;
+  for(const c of alive){
+    if(visited.has(c.id)) continue;
+    const cluster=[c]; visited.add(c.id);
+    let changed=true;
+    while(changed){ changed=false;
+      for(const o of alive){ if(visited.has(o.id)) continue;
+        if(cluster.some(cc=>Math.hypot(cc.cx-o.cx,cc.cy-o.cy)<ORGANISM_RANGE)){
+          cluster.push(o); visited.add(o.id); changed=true; } } }
+    if(cluster.length>=ORGANISM_MIN){
+      const cx=cluster.reduce((s,c)=>s+c.cx,0)/cluster.length;
+      const cy=cluster.reduce((s,c)=>s+c.cy,0)/cluster.length;
+      const oid=orgId++;
+      cluster.forEach(c2=>{ c2.orgId=oid; });
+      organisms.push({id:oid,cells:cluster,cx,cy,sporeTimer:0});
+    }
+  }
+  if(organisms.length>prevOrgCount) showEvent('ORGANISMUS');
+  prevOrgCount=organisms.length;
+}
+
+function autoSpawnCH4(){
+  const fuelFree=molecules.filter(m=>m.type==='FUEL'&&m.atoms.every(a=>a.cellId===null)).length;
+  const aliveCells=cells.filter(c=>c.state==='alive'||c.state==='dividing');
+  if(aliveCells.length===0||fuelFree>=aliveCells.length+1) return;
+  const hw=AW/2-MARGIN, hh=AH/2-MARGIN;
+  const ang=Math.random()*Math.PI*2;
+  const x=Math.cos(ang)*(hw*.8+Math.random()*hw*.15);
+  const y=Math.sin(ang)*(hh*.8+Math.random()*hh*.15);
+  const Catom=mkAtom(x,y,'C'); addAtom(Catom);
+  [[14,0],[0,14],[-14,0],[0,-14]].forEach(([ox,oy])=>{ const h=mkAtom(x+ox,y+oy,'H'); addAtom(h); bondAtoms(Catom,h); });
+  spawnPopText('CH₄',x,y-20);
+}
+
+function updateOrganismSpores(){
+  sporeTimer++;
+  for(const org of organisms){
+    const totalE=org.cells.reduce((s,c)=>s+c.energy,0);
+    if(totalE<org.cells.length*SPORE_THRESH) continue;
+    org.sporeTimer=(org.sporeTimer||0)+1;
+    if(org.sporeTimer<600) continue;
+    org.sporeTimer=0;
+    org.cells.forEach(c=>{ c.energy*=.6; });
+    const ang=Math.random()*Math.PI*2, dist=CELL_R0*2.5;
+    const sx=org.cx+Math.cos(ang)*dist, sy=org.cy+Math.sin(ang)*dist;
+    const off=[[0,0],[22,0],[0,22],[-22,0]];
+    const types=['O','C','N','C'];
+    off.forEach(([ox,oy],i)=>{ addAtom(mkAtom(sx+ox,sy+oy,types[i])); });
+    showEvent('SPORULATION');
+    spawnPopText('SPORE',sx,sy);
+  }
+}
+
+// ═══════════════════════════════════════════
+// POP-TEXTE
+// ═══════════════════════════════════════════
+const pops=[];
+function spawnPopText(text,wx,wy){
+  pops.push({text,wx,wy,life:55,maxLife:55,vy:-0.35});
+}
+function drawPops(){
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let i=pops.length-1;i>=0;i--){
+    const p=pops[i];
+    p.wy+=p.vy; p.life--;
+    if(p.life<=0){pops.splice(i,1);continue;}
+    const [sx,sy]=w2s(p.wx,p.wy);
+    const alpha=(p.life/p.maxLife)*.65;
+    ctx.font=`${Math.max(7,9*cam.z)}px 'Courier New'`;
+    ctx.fillStyle=`rgba(200,200,200,${alpha})`;
+    ctx.fillText(p.text,sx,sy);
+  }
+}
+
+let evtTimeout=null;
+const evtEl=document.getElementById('evt');
+function showEvent(text){
+  evtEl.textContent=text; evtEl.classList.add('show');
+  clearTimeout(evtTimeout);
+  evtTimeout=setTimeout(()=>evtEl.classList.remove('show'),1600);
+}
+
+// ═══════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════
+function render(ts){
+  ctx.fillStyle='#000';
+  ctx.fillRect(0,0,W,H);
+
+  drawGrid();
+  drawOrganisms();
+  drawDeadGhosts(ts);
+  drawAssemblyZone(ts);
+  drawTarget(ts);
+  drawCells(ts);
+  drawBonds();
+  drawAtoms(ts);
+  drawMolLabels();
+  drawPops();
+  drawSelectionBox();
+  updateRecipe();
+  updateStats();
+}
+
+function drawOrganisms(){
+  const alive=cells.filter(c=>c.state!=='dead'&&c.formTimer<=0);
+  // only draw lines between directly-touching neighbours (≤ repulsion distance)
+  const touchD=CELL_R0*2.6;
+  for(let i=0;i<alive.length;i++) for(let j=i+1;j<alive.length;j++){
+    const ca=alive[i], cb=alive[j];
+    const d=Math.hypot(ca.cx-cb.cx,ca.cy-cb.cy);
+    if(d>touchD) continue;
+    const [x1,y1]=w2s(ca.cx,ca.cy),[x2,y2]=w2s(cb.cx,cb.cy);
+    const a=(touchD-d)/touchD*.12;
+    ctx.strokeStyle=`rgba(150,150,150,${a})`;
+    ctx.lineWidth=.5; ctx.setLineDash([2,6]);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function drawTarget(ts){
+  const free=molecules.filter(m=>m.atoms.every(a=>a.cellId===null));
+  const typeSet=new Set(free.map(m=>m.type));
+  if(!RECIPE.every(t=>typeSet.has(t))) return;
+  if(assemblySites.length>0) return;
+  const cx=free.reduce((s,m)=>s+m.cx,0)/free.length;
+  const cy=free.reduce((s,m)=>s+m.cy,0)/free.length;
+  const [sx,sy]=w2s(cx,cy);
+  const a=.14+Math.sin(ts*.004)*.07;
+  const cr=22;
+  ctx.strokeStyle=`rgba(200,200,200,${a})`;
+  ctx.lineWidth=.7; ctx.setLineDash([3,6]);
+  ctx.strokeRect(sx-cr,sy-cr,cr*2,cr*2);
+  ctx.setLineDash([]);
+  ctx.lineWidth=.5;
+  ctx.beginPath();
+  ctx.moveTo(sx-cr-7,sy); ctx.lineTo(sx+cr+7,sy);
+  ctx.moveTo(sx,sy-cr-7); ctx.lineTo(sx,sy+cr+7);
+  ctx.stroke();
+}
+
+function drawAssemblyZone(ts){
+  for(const assemblySite of assemblySites){
+  const [sx,sy]=w2s(assemblySite.cx,assemblySite.cy);
+  const progress=1-(assemblySite.timer/ASSEMBLY_DELAY);
+  const r=(ASSEMBLY_RANGE*.5)*cam.z;
+  const pulse=1+Math.sin(ts*.008)*.025;
+  const side=r*2*pulse;
+
+  ctx.strokeStyle=`rgba(200,200,200,${.12+progress*.28})`;
+  ctx.lineWidth=1; ctx.setLineDash([5,6]);
+  ctx.strokeRect(sx-side/2,sy-side/2,side,side);
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle=`rgba(220,220,220,${.35+progress*.4})`;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(sx-side/2,sy+side/2+4);
+  ctx.lineTo(sx-side/2+side*progress,sy+side/2+4);
+  ctx.stroke();
+
+  if(cam.z>0.5){
+    ctx.font=`${Math.max(6,7*cam.z)}px 'Courier New'`;
+    ctx.textAlign='center'; ctx.textBaseline='top';
+    ctx.fillStyle=`rgba(180,180,180,${.25+progress*.3})`;
+    ctx.fillText('ASSEMBLIERUNG',sx,sy+side/2+8*cam.z);
+  }
+  } // end for assemblySites
+}
+
+function drawDeadGhosts(ts){
+  for(let i=deadGhosts.length-1;i>=0;i--){
+    const g=deadGhosts[i]; g.timer--;
+    if(g.timer<=0){deadGhosts.splice(i,1);continue;}
+    const [sx,sy]=w2s(g.cx,g.cy);
+    const a=Math.min(1,(g.timer/80))*.30;
+    const sr=CELL_R0*cam.z*1.15;
+    ctx.strokeStyle=`rgba(130,130,130,${a})`;
+    ctx.lineWidth=.7; ctx.setLineDash([3,6]);
+    ctx.beginPath(); ctx.arc(sx,sy,sr,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+    const cr=5*cam.z;
+    ctx.strokeStyle=`rgba(130,130,130,${a*1.3})`;
+    ctx.lineWidth=.7;
+    ctx.beginPath();
+    ctx.moveTo(sx-cr,sy-cr); ctx.lineTo(sx+cr,sy+cr);
+    ctx.moveTo(sx+cr,sy-cr); ctx.lineTo(sx-cr,sy+cr);
+    ctx.stroke();
+  }
+}
+
+function wobblyPath(cx,cy,mr,ts,phase,nw,amp){
+  const N=48;
+  ctx.beginPath();
+  for(let i=0;i<=N;i++){
+    const ang=(i/N)*Math.PI*2;
+    const r=mr*(1+amp*Math.sin(ang*nw+phase+ts*.0022));
+    const x=cx+Math.cos(ang)*r, y=cy+Math.sin(ang)*r;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+}
+
+function drawCells(ts){
+  for(const cell of cells){
+    if(cell.formTimer>0) continue;
+    const [scx,scy]=w2s(cell.cx,cell.cy);
+    const sr=cell.r*cam.z;
+    const ratio=Math.max(0,Math.min(1,cell.energy/CELL_ENERGY_MAX));
+    const dividing=cell.state==='dividing';
+
+    // Farbe nach Zelltyp
+    let colR=55,colG=210,colB=80;   // normal interior: grün
+    if(cell.type==='factory')            { colR=235;colG=105;colB=45; }
+    else if(cell.type==='transporter')   { colR=55; colG=155;colB=235; if(cell.hasCargo){colR=90;colG=200;colB=255;} }
+    else if(cell.isPeripheral)           { colR=195;colG=225;colB=65; }
+
+    const pulse=1+Math.sin(ts*.003+cell.phase)*(dividing?.04:.015);
+    const mr=sr*1.15*pulse;
+    const alpha=dividing?.65:.38;
+
+    // wabbelige Membran – Anzahl Wellen und Amplitude je nach Typ
+    const nWaves=cell.type==='factory'?5:cell.type==='transporter'?4:6;
+    const wAmp=(dividing?.055:.032)*(cell.type==='transporter'?.8:1);
+
+    // Membranfüllung (minimal)
+    ctx.fillStyle=`rgba(${colR},${colG},${colB},0.04)`;
+    wobblyPath(scx,scy,mr,ts,cell.phase,nWaves,wAmp); ctx.fill();
+
+    // Membrankreis
+    ctx.strokeStyle=`rgba(${colR},${colG},${colB},${alpha})`;
+    ctx.lineWidth=dividing?1.6:1;
+    ctx.setLineDash(dividing?[5,3]:[]);
+    wobblyPath(scx,scy,mr,ts,cell.phase,nWaves,wAmp); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Energie-Balken
+    const barY=scy+mr+3;
+    ctx.fillStyle='rgba(20,20,20,1)';
+    ctx.fillRect(scx-mr,barY,mr*2,2);
+    ctx.fillStyle=`rgba(${colR},${colG},${colB},0.55)`;
+    ctx.fillRect(scx-mr,barY,mr*2*ratio,2);
+
+    // Fabrik: pulsierender Nukleus
+    if(cell.type==='factory'){
+      const np=1+Math.sin(ts*.009+cell.phase)*.14;
+      const ns=sr*.34*np;
+      ctx.fillStyle='rgba(230,90,35,0.32)';
+      ctx.beginPath(); ctx.arc(scx,scy,ns,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=`rgba(255,145,60,${alpha*1.1})`; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.arc(scx,scy,ns,0,Math.PI*2); ctx.stroke();
+      const ds=Math.max(2,sr*.09);
+      ctx.fillStyle='rgba(255,185,110,0.92)';
+      ctx.beginPath(); ctx.arc(scx,scy,ds,0,Math.PI*2); ctx.fill();
+    }
+
+    // Transporter: Cargo-Indikator
+    if(cell.type==='transporter'){
+      const ns=sr*.3;
+      if(cell.hasCargo){
+        ctx.fillStyle='rgba(70,175,255,0.38)';
+        ctx.beginPath(); ctx.arc(scx,scy,ns,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle=`rgba(110,200,255,${alpha})`; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.arc(scx,scy,ns,0,Math.PI*2); ctx.stroke();
+      } else {
+        ctx.strokeStyle=`rgba(55,140,215,${alpha*.45})`; ctx.lineWidth=.7;
+        ctx.setLineDash([2,3]);
+        ctx.beginPath(); ctx.arc(scx,scy,ns,0,Math.PI*2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Hunger
+    if(cell.state==='alive' && cell.energy < CELL_ENERGY_MAX*.25){
+      const ha=.28+Math.sin(ts*.012)*.18;
+      ctx.font=`${Math.max(6,7*cam.z)}px 'Courier New'`;
+      ctx.textAlign='center'; ctx.textBaseline='bottom';
+      ctx.fillStyle=`rgba(200,200,200,${ha})`;
+      ctx.fillText('HUNGER',scx,scy-mr-4*cam.z);
+    }
+
+    // Teilungs-Flash
+    if(cell.divFlash>0){
+      ctx.globalAlpha=(cell.divFlash/35)*.12;
+      ctx.strokeStyle=`rgb(${colR},${colG},${colB})`;
+      ctx.lineWidth=3;
+      wobblyPath(scx,scy,mr,ts,cell.phase,nWaves,wAmp); ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+  }
+}
+
+function drawBonds(){
+  const drawn=new Set();
+  ctx.lineCap='square';
+  for(const a of atoms){
+    if(cam.z<0.5&&a.cellId!==null) continue;
+    for(const bid of a.bonds){
+      const key=a.id<bid?`${a.id}|${bid}`:`${bid}|${a.id}`;
+      if(drawn.has(key)) continue; drawn.add(key);
+      if(cam.z<0.5&&atomMap.get(bid)?.cellId===a.cellId&&a.cellId!==null) continue;
+      const b=atomMap.get(bid); if(!b) continue;
+      const [x1,y1]=w2s(a.x,a.y),[x2,y2]=w2s(b.x,b.y);
+      ctx.strokeStyle='rgba(90,90,90,0.55)';
+      ctx.lineWidth=Math.max(.5,cam.z*.7);
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+  }
+}
+
+const TYPE_BASE = { H:145, C:44, O:80, N:95 };
+
+function drawAtoms(ts){
+  for(const a of atoms){
+    const t=TYPES[a.type];
+    const s=t.r*cam.z;
+    if(s<0.3) continue;
+    if(cam.z<0.5&&a.cellId!==null) continue;
+    const [sx,sy]=w2s(a.x,a.y);
+
+    let base=TYPE_BASE[a.type];
+    if(a.molType==='FUEL')  base=Math.min(255,base+80);
+    else if(a.molType==='AMINO') base=Math.min(255,base+30);
+    else if(a.molType==='WATER') base=Math.min(255,base+15);
+    if(a.flash>0) base=Math.min(255,base+Math.round((a.flash/16)*110));
+
+    ctx.fillStyle=`rgb(${base},${base},${base})`;
+    const half=s/2;
+    rRect(sx-half,sy-half,s,s,Math.max(1,2.5*cam.z));
+    ctx.fill();
+
+    if(s>8){
+      ctx.font=`bold ${Math.max(5,Math.round(s*.5))}px 'Courier New'`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle=`rgba(0,0,0,${base>110?.65:.35})`;
+      ctx.fillText(a.type,sx,sy);
+    }
+
+    if(selection.has(a.id)){
+      ctx.strokeStyle='rgba(255,220,60,.95)';
+      ctx.lineWidth=Math.max(1.2,1.6*cam.z); ctx.setLineDash([3,3]);
+      rRect(sx-half-4,sy-half-4,s+8,s+8,Math.max(2,4*cam.z));
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,220,60,.08)';
+      rRect(sx-half,sy-half,s,s,Math.max(1,2.5*cam.z));
+      ctx.fill();
+    }
+  }
+}
+
+function drawMolLabels(){
+  if(cam.z<0.55) return;
+  ctx.font=`${Math.max(6,Math.min(8,7*cam.z))}px 'Courier New'`;
+  ctx.textAlign='center'; ctx.textBaseline='bottom';
+  for(const mol of molecules){
+    if(mol.atoms.some(a=>a.cellId!==null)) continue;
+    const [sx,sy]=w2s(mol.cx,mol.cy);
+    ctx.fillStyle='rgba(110,110,110,.28)';
+    ctx.fillText(MOLS[mol.type].label,sx,sy-13*cam.z);
+  }
+}
+
+function drawSelectionBox(){
+  if(!selectBox) return;
+  const rx=Math.min(selectBox.x1,selectBox.x2), ry=Math.min(selectBox.y1,selectBox.y2);
+  const rw=Math.abs(selectBox.x2-selectBox.x1), rh=Math.abs(selectBox.y2-selectBox.y1);
+  ctx.fillStyle='rgba(255,255,255,.02)'; ctx.fillRect(rx,ry,rw,rh);
+  ctx.strokeStyle='rgba(180,180,180,.3)'; ctx.lineWidth=.7;
+  ctx.setLineDash([4,4]); ctx.strokeRect(rx,ry,rw,rh); ctx.setLineDash([]);
+}
+
+// ═══════════════════════════════════════════
+// UI UPDATES
+// ═══════════════════════════════════════════
+function updateRecipe(){
+  const typeSet=new Set(molecules.filter(m=>m.atoms.every(a=>a.cellId===null)).map(m=>m.type));
+  let allFound=true;
+  for(const t of RECIPE){
+    const row=document.getElementById('r-'+t);
+    const found=typeSet.has(t);
+    if(!found) allFound=false;
+    row.classList.toggle('found',found);
+    row.querySelector('.r-dot').textContent=found?'●':'○';
+  }
+  const hint=document.getElementById('r-hint');
+  if(assemblySites.length>0){ hint.textContent=`⬡ ${assemblySites.length}× ASSEMBLIERUNG`; hint.className='ready'; }
+  else if(allFound){ hint.textContent='⟶ BRING SIE ZUSAMMEN!'; hint.className='ready'; }
+  else { hint.textContent=`${[...typeSet].filter(t=>RECIPE.includes(t)).length}/4 Bauteile`; hint.className=''; }
+}
+
+function updateStats(){
+  const alive=cells.filter(c=>c.state!=='dead'&&c.formTimer<=0).length;
+  document.getElementById('s-a').textContent=atoms.length;
+  document.getElementById('s-m').textContent=molecules.length;
+  document.getElementById('s-c').textContent=alive;
+  document.getElementById('s-o').textContent=organisms.length;
+  document.getElementById('zoom-lbl').textContent=`×${cam.z.toFixed(2)}`;
+}
+
+// ═══════════════════════════════════════════
+// INPUT
+// ═══════════════════════════════════════════
+const selBar=document.getElementById('sel-bar');
+const selCount=document.getElementById('sel-count');
+
+function atomAt(sx,sy){
+  const [wx,wy]=s2w(sx,sy); let best=null,bestD=Infinity;
+  for(const a of atoms){ const d=Math.hypot(a.x-wx,a.y-wy); const r=TYPES[a.type].r*1.8; if(d<r&&d<bestD){best=a;bestD=d;} }
+  return best;
+}
+function updateSelBar(){
+  if(selection.size===0) selBar.classList.remove('show');
+  else { selBar.classList.add('show'); selCount.textContent=`${selection.size} Atome`; }
+}
+function clearAll(){ atoms=[]; atomMap.clear(); molecules=[]; cells=[]; cellMap.clear(); nxtId=0; nxtCellId=0; assemblySites=[]; deadGhosts=[]; organisms=[]; prevOrgCount=0; selection.clear(); updateSelBar(); Object.keys(prevMolCount).forEach(k=>prevMolCount[k]=0); if(tintR){tintR.fill(0);tintG.fill(0);tintB.fill(0);tintP.fill(0);} }
+function doReset(){ clearAll(); seedAtoms(); }
+
+let clipboard=[], mouseWorld={x:0,y:0};
+
+function copySelection(){
+  if(!selection.size) return;
+  const selAtoms=[...selection].map(id=>atomMap.get(id)).filter(Boolean);
+  const cx=selAtoms.reduce((s,a)=>s+a.x,0)/selAtoms.length;
+  const cy=selAtoms.reduce((s,a)=>s+a.y,0)/selAtoms.length;
+  const idToIdx=new Map(selAtoms.map((a,i)=>[a.id,i]));
+  clipboard=selAtoms.map(a=>({
+    type:a.type, ox:a.x-cx, oy:a.y-cy,
+    bondIdxs:[...a.bonds].filter(bid=>idToIdx.has(bid)).map(bid=>idToIdx.get(bid))
+  }));
+  document.getElementById('btn-paste').style.display='';
+  showEvent('KOPIERT');
+}
+
+function pasteClipboard(){
+  if(!clipboard.length) return;
+  const wx=mouseWorld.x, wy=mouseWorld.y;
+  const newAtoms=clipboard.map(c=>{ const a=mkAtom(wx+c.ox,wy+c.oy,c.type); addAtom(a); return a; });
+  for(let i=0;i<clipboard.length;i++) for(const j of clipboard[i].bondIdxs) if(j>i) bondAtoms(newAtoms[i],newAtoms[j]);
+  selection.clear(); for(const a of newAtoms) selection.add(a.id); updateSelBar();
+}
+function deleteSelection(){ for(const id of [...selection]) delAtom(id); selection.clear(); updateSelBar(); }
+
+function resetInputState(){
+  dragAtom=null; dragMol=null; dragSel=null;
+  panActive=false; downPos=null; didMove=false; selectBox=null;
+}
+
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  shiftHeld=e.shiftKey; // sync – verhindert dass Shift feststeckt
+  if(e.button===2){ const a=atomAt(e.clientX,e.clientY); if(a) delAtom(a.id); return; }
+  downPos={x:e.clientX,y:e.clientY}; didMove=false;
+  if(shiftHeld){
+    selectBox={x1:e.clientX,y1:e.clientY,x2:e.clientX,y2:e.clientY};
+    canvas.setPointerCapture(e.pointerId); return;
+  }
+  const a=atomAt(e.clientX,e.clientY);
+  if(a){
+    if(selection.has(a.id)&&selection.size>1){
+      const [wx,wy]=s2w(e.clientX,e.clientY);
+      const selAtoms=[...selection].map(id=>atomMap.get(id)).filter(Boolean);
+      dragSel={offsets:selAtoms.map(sa=>({atom:sa,ox:sa.x-wx,oy:sa.y-wy}))};
+    } else {
+      const mol=a.molType&&a.cellId===null?molecules.find(m=>m.atoms.includes(a)):null;
+      if(mol){
+        const [wx,wy]=s2w(e.clientX,e.clientY);
+        dragMol={mol,offsets:mol.atoms.map(ma=>({atom:ma,ox:ma.x-wx,oy:ma.y-wy}))};
+      } else { dragAtom=a; }
+    }
+  } else { panActive=true; panStart={x:e.clientX,y:e.clientY}; panCam={x:cam.x,y:cam.y}; }
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  const [mwx,mwy]=s2w(e.clientX,e.clientY); mouseWorld.x=mwx; mouseWorld.y=mwy;
+  if(downPos&&Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)>4) didMove=true;
+  if(selectBox){ selectBox.x2=e.clientX; selectBox.y2=e.clientY; return; }
+  canvas.style.cursor=shiftHeld?'crosshair':atomAt(e.clientX,e.clientY)?'grab':'crosshair';
+  if(dragSel){
+    const [wx,wy]=s2w(e.clientX,e.clientY);
+    for(const {atom,ox,oy} of dragSel.offsets){ atom.x=wx+ox; atom.y=wy+oy; atom.vx=0; atom.vy=0; }
+  } else if(dragMol){
+    const [wx,wy]=s2w(e.clientX,e.clientY);
+    for(const {atom,ox,oy} of dragMol.offsets){ atom.x=wx+ox; atom.y=wy+oy; atom.vx=0; atom.vy=0; }
+    dragMol.mol.cx=dragMol.mol.atoms.reduce((s,a)=>s+a.x,0)/dragMol.mol.atoms.length;
+    dragMol.mol.cy=dragMol.mol.atoms.reduce((s,a)=>s+a.y,0)/dragMol.mol.atoms.length;
+  } else if(dragAtom){
+    const [wx,wy]=s2w(e.clientX,e.clientY); dragAtom.x=wx; dragAtom.y=wy; dragAtom.vx=0; dragAtom.vy=0;
+  } else if(panActive){
+    cam.x=panCam.x-(e.clientX-panStart.x)/cam.z; cam.y=panCam.y-(e.clientY-panStart.y)/cam.z;
+  }
+});
+canvas.addEventListener('pointerup',e=>{
+  if(selectBox){
+    const x1=Math.min(selectBox.x1,selectBox.x2),x2=Math.max(selectBox.x1,selectBox.x2);
+    const y1=Math.min(selectBox.y1,selectBox.y2),y2=Math.max(selectBox.y1,selectBox.y2);
+    if(!e.shiftKey) selection.clear();
+    for(const a of atoms){ const [sx,sy]=w2s(a.x,a.y); if(sx>=x1&&sx<=x2&&sy>=y1&&sy<=y2) selection.add(a.id); }
+    updateSelBar();
+  } else if(!didMove&&downPos&&e.button===0){
+    if(dragAtom){
+      if(shiftHeld){
+        if(selection.has(dragAtom.id)) selection.delete(dragAtom.id); else selection.add(dragAtom.id);
+      } else if(selection.size===1&&selection.has(dragAtom.id)){
+        selection.clear();
+      } else { selection.clear(); selection.add(dragAtom.id); }
+      updateSelBar();
+    } else if(!dragMol&&!dragSel&&!shiftHeld){
+      if(selection.size>0){ selection.clear(); updateSelBar(); }
+      else { const [wx,wy]=s2w(downPos.x,downPos.y); addAtom(mkAtom(wx,wy,selType)); }
+    }
+  }
+  resetInputState(); // immer aufräumen, kein frühes return
+});
+canvas.addEventListener('pointercancel', resetInputState);
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const [wx,wy]=s2w(e.clientX,e.clientY);
+  cam.z=Math.max(Z_MIN,Math.min(Z_MAX,cam.z*(e.deltaY<0?1.09:.92)));
+  const [nx,ny]=s2w(e.clientX,e.clientY); cam.x+=wx-nx; cam.y+=wy-ny;
+},{passive:false});
+window.addEventListener('blur',()=>{ shiftHeld=false; resetInputState(); });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Shift') shiftHeld=true;
+  if(e.key==='Escape'){ selection.clear(); resetInputState(); updateSelBar(); }
+  if((e.key==='Delete'||e.key==='Backspace')&&selection.size>0&&!e.target.matches('input')){ e.preventDefault(); deleteSelection(); }
+  if(e.code==='KeyD'&&selection.size>0) copySelection();
+  if(e.code==='KeyV') pasteClipboard();
+  const tMap={'1':'H','2':'C','3':'O','4':'N'};
+  if(tMap[e.key]){ selType=tMap[e.key]; document.querySelectorAll('.abt[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===selType)); }
+  if(e.code==='KeyR') doReset();
+});
+document.addEventListener('keyup',e=>{ if(e.key==='Shift') shiftHeld=false; });
+document.querySelectorAll('.abt[data-t]').forEach(btn=>btn.addEventListener('click',()=>{
+  selType=btn.dataset.t; document.querySelectorAll('.abt[data-t]').forEach(b=>b.classList.toggle('on',b===btn));
+}));
+document.getElementById('btn-clear').addEventListener('click',clearAll);
+document.getElementById('btn-reset').addEventListener('click',doReset);
+document.getElementById('btn-dup').addEventListener('click',copySelection);
+document.getElementById('btn-paste').addEventListener('click',pasteClipboard);
+document.getElementById('btn-del').addEventListener('click',deleteSelection);
+document.getElementById('btn-grid').addEventListener('click',()=>{
+  gridMode=(gridMode+1)%3;
+  const lbl=['GITTER AUS','GITTER AN','ALLE KACHELN'];
+  document.getElementById('btn-grid').textContent=lbl[gridMode];
+});
+document.getElementById('speed-slider').addEventListener('input',e=>{
+  timeScale=parseInt(e.target.value);
+  document.getElementById('speed-lbl').textContent=`×${timeScale}`;
+});
+
+// ═══════════════════════════════════════════
+// STARTZUSTAND
+// ═══════════════════════════════════════════
+function seedAtoms(){
+  const O=mkAtom(-70,15,'O'); addAtom(O);
+  const H1=mkAtom(-88,32,'H'); addAtom(H1);
+  const H2=mkAtom(-53,32,'H'); addAtom(H2);
+  bondAtoms(O,H1); bondAtoms(O,H2);
+
+  const C0=mkAtom(65,-5,'C'); addAtom(C0);
+  const Ha=mkAtom(82,-22,'H'); addAtom(Ha);
+  const Hb=mkAtom(82,12,'H'); addAtom(Hb);
+  const Hc=mkAtom(48,-22,'H'); addAtom(Hc);
+  bondAtoms(C0,Ha); bondAtoms(C0,Hb); bondAtoms(C0,Hc);
+
+  const N=mkAtom(-10,60,'N'); addAtom(N);
+  const Hd=mkAtom(-27,76,'H'); addAtom(Hd);
+  const He=mkAtom(7,76,'H'); addAtom(He);
+  const Hf=mkAtom(-10,43,'H'); addAtom(Hf);
+  bondAtoms(N,Hd); bondAtoms(N,He); bondAtoms(N,Hf);
+
+  const C1=mkAtom(20,-50,'C'); addAtom(C1);
+  const C2=mkAtom(40,-50,'C'); addAtom(C2);
+  const C3=mkAtom(60,-50,'C'); addAtom(C3);
+  bondAtoms(C1,C2); bondAtoms(C2,C3);
+  const Hg=mkAtom(5,-65,'H'); addAtom(Hg); bondAtoms(C1,Hg);
+  const Hh=mkAtom(75,-65,'H'); addAtom(Hh); bondAtoms(C3,Hh);
+
+  [[-50,-55],[50,60],[-30,-70],[70,40]].forEach(([x,y])=>{
+    const a=mkAtom(x,y,Math.random()<.6?'H':'C');
+    a.vx=(Math.random()-.5)*.3; a.vy=(Math.random()-.5)*.3; addAtom(a);
+  });
+}
+seedAtoms();
+
+function updateCellStates(){
+  const alive=cells.filter(c=>c.state!=='dead'&&c.formTimer<=0);
+  for(const cell of alive){
+    const nbrCount=alive.filter(c=>c!==cell&&Math.hypot(c.cx-cell.cx,c.cy-cell.cy)<CELL_ADH_D).length;
+    cell.isPeripheral=(nbrCount<4);
+    cell.nbrCount=nbrCount;
+  }
+}
+
+function colonyCohesion(){
+  const alive=cells.filter(c=>c.state!=='dead'&&c.formTimer<=0);
+  if(alive.length<2) return;
+  const colCx=alive.reduce((s,c)=>s+c.cx,0)/alive.length;
+  const colCy=alive.reduce((s,c)=>s+c.cy,0)/alive.length;
+  for(const cell of alive){
+    const dx=colCx-cell.cx, dy=colCy-cell.cy, d=Math.hypot(dx,dy)||1;
+    if(d<CELL_R0*2.2) continue;
+    const f=Math.min(.065,(d-CELL_R0*2.2)/d*.026);
+    for(const id of cell.atomIds){const a=atomMap.get(id);if(a){a.vx+=dx/d*f;a.vy+=dy/d*f;}}
+  }
+}
+
+// ═══════════════════════════════════════════
+// HAUPTSCHLEIFE
+// ═══════════════════════════════════════════
+let last=0;
+function loop(ts){
+  const baseDt=last?Math.min((ts-last)*.058,2.5):1;
+  const dt=baseDt*timeScale;
+  last=ts; frame++;
+  physics(dt);
+  tickGrid();
+  if(frame%15===0) scanMolecules();
+  if(frame%25===0) checkAssembly();
+  updateAssembly();
+  if(frame%30===0){ detectOrganisms(); updateCellStates(); }
+  updateCells(dt,baseDt);
+  cellCellInteraction();
+  colonyCohesion();
+  updateOrganismSpores();
+  render(ts);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}());
+</script>
+</body>
+</html>
